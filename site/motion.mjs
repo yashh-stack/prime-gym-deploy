@@ -93,3 +93,75 @@ export class Counter {
     return done;
   }
 }
+
+const cues = {
+  squat: {
+    start: "Stand tall to start.",
+    bend: "Bend your knees to start the squat.",
+    return: "Stand tall to finish the squat.",
+  },
+  curl: {
+    start: "Start with your working arm extended.",
+    bend: "Bend your elbow to curl.",
+    return: "Lower back to the starting position.",
+  },
+  pushup: {
+    start: "Start with your arms extended.",
+    bend: "Bend your elbows to lower.",
+    return: "Press back to the starting position.",
+  },
+};
+
+export class Coach {
+  constructor(kind) {
+    this.cues = cues[kind];
+    this.reset();
+  }
+  reset() {
+    this.last = null;
+    this.side = null;
+    this.started = null;
+    this.notice = null;
+  }
+  update(ms, pose, counter, counted, goal) {
+    if (counter.reps >= goal) return "Goal reached.";
+    if (!pose) {
+      this.reset();
+      return "Move into view.";
+    }
+    if (pose.side !== this.side || this.last === null || ms - this.last > 500)
+      this.reset();
+    this.last = ms;
+    this.side = pose.side;
+    if (counter.phase === "waiting") {
+      this.started = null;
+      return this.cues.start;
+    }
+    if (counted) {
+      this.notice = {
+        until: ms + 1100,
+        text: this.started !== null && ms - this.started < 750
+          ? "Rep counted. Try a slower next repetition."
+          : "Rep counted.",
+      };
+      this.started = null;
+    }
+    if (counter.phase === "extended") {
+      if (pose.angle < counter.rule.high - 15) {
+        this.started ??= ms;
+        this.notice = null;
+      } else if (this.started !== null && pose.angle >= counter.rule.high) {
+        this.started = null;
+        this.notice = {
+          until: ms + 1100,
+          text: "Rep skipped. The tracker did not see a full bend.",
+        };
+      }
+      return this.notice && ms < this.notice.until
+        ? this.notice.text
+        : this.cues.bend;
+    }
+    this.started ??= ms;
+    return this.cues.return;
+  }
+}

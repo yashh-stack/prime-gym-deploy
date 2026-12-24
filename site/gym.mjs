@@ -1,4 +1,4 @@
-import { Counter, observe, rules } from "./motion.mjs";
+import { Coach, Counter, observe, rules } from "./motion.mjs";
 import { unlock, storageKey } from "./vault.mjs";
 const $ = (id) => document.getElementById(id),
   video = document.querySelector("video"),
@@ -76,12 +76,13 @@ function stop(message = "Set ended. Camera and processing stopped.") {
 }
 function draw(s, p, ms) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  s.counter.sample(ms, p);
+  const counted = s.counter.sample(ms, p);
+  const feedback = s.coach.update(ms, p, s.counter, counted, s.goal);
+  if ($("cue").textContent !== feedback) text("cue", feedback);
   const n = s.counter.reps;
   text("reps", n);
   progress.value = n;
   if (!p) {
-    text("cue", "Move into view");
     text("joint", "Show one person and all three joints.");
     return;
   }
@@ -100,17 +101,6 @@ function draw(s, p, ms) {
     ctx.fillStyle = "#fff";
     ctx.fill();
   }
-  const phase = s.counter.phase;
-  text(
-    "cue",
-    n >= s.goal
-      ? "Goal reached"
-      : phase === "waiting"
-        ? "Start fully extended"
-        : phase === "extended"
-          ? "Waiting for bend"
-          : "Return to extension",
-  );
   text("joint", rules[s.kind].joint + " angle · " + Math.round(p.angle) + "°");
   if (s.mode === "demo" && n >= Math.min(3, s.goal))
     stop("Demo complete. Simulated sets are never saved.");
@@ -145,12 +135,10 @@ function schedule(s) {
     }
     s.frame = video.currentTime;
     try {
+      const scale = Math.min(1, 320 / Math.max(video.videoWidth, video.videoHeight));
       const bitmap = await createImageBitmap(video, {
-        resizeWidth: 640,
-        resizeHeight: Math.max(
-          1,
-          Math.round((640 * video.videoHeight) / video.videoWidth),
-        ),
+        resizeWidth: Math.max(1, Math.round(video.videoWidth * scale)),
+        resizeHeight: Math.max(1, Math.round(video.videoHeight * scale)),
       });
       if (session !== s) {
         bitmap.close();
@@ -185,6 +173,7 @@ async function begin(mode, file) {
     kind,
     goal: Number($("goal").value),
     counter: new Counter(kind),
+    coach: new Coach(kind),
     start: performance.now(),
     last: -1,
     samples: [],
@@ -205,7 +194,7 @@ async function begin(mode, file) {
       : "Preparing pose model…",
   );
   text("speed", mode === "demo" ? "Simulated input" : "Measuring inference…");
-  text("cue", "Start fully extended");
+  text("cue", "Begin in the starting position.");
   if (mode === "demo") {
     canvas.width = 800;
     canvas.height = 450;
@@ -270,8 +259,10 @@ async function begin(mode, file) {
         }
         return;
       }
-      canvas.width = d.width;
-      canvas.height = d.height;
+      if (canvas.width !== d.width || canvas.height !== d.height) {
+        canvas.width = d.width;
+        canvas.height = d.height;
+      }
       const p = observe(d.landmarks, s.kind, d.width, d.height, s.counter.side);
       draw(s, p, d.ms);
       s.samples.push(d.latency);
