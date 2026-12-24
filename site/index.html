@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Form · Rep counter</title>
+    <link rel="stylesheet" href="gym.css" />
+    <script defer src="vendor/sql-wasm-browser.js"></script>
+    <script type="module" src="gym.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header><b>↗</b> FORM <span>PRIVATE WORKOUT LAB</span></header>
+      <h1>Make every rep count.</h1>
+      <p>
+        Choose a movement and stand side-on. Keep the highlighted joints in
+        view. Estimates depend on camera angle and visibility.
+      </p>
+      <div class="grid">
+        <div>
+          <div id="stage">
+            <video muted playsinline></video
+            ><canvas width="800" height="450"></canvas>
+            <div id="empty">
+              <strong>Ready when you are</strong>
+              <p>Use a camera, open a video or try the guided demo.</p>
+            </div>
+            <span id="badge">On device</span>
+          </div>
+          <div class="controls">
+            <button id="camera">Start camera</button
+            ><button id="browse">Open video</button
+            ><input type="file" id="videoFile" accept="video/*" hidden /><button
+              id="demo"
+            >
+              Try demo</button
+            ><button id="stop" disabled>End set</button>
+          </div>
+          <p role="status" id="message">
+            Camera access is optional. Video stays in this tab.
+          </p>
+        </div>
+        <aside>
+          <div class="settings">
+            <label
+              >Movement<select id="kind">
+                <option value="squat">Squat</option>
+                <option value="curl">Biceps curl</option>
+                <option value="pushup">Push-up</option>
+              </select></label
+            ><label
+              >Goal<input
+                id="goal"
+                type="number"
+                required
+                min="1"
+                max="500"
+                value="10"
+            /></label>
+          </div>
+          <small>REPETITIONS</small>
+          <div class="score">
+            <strong id="reps">0</strong> / <span id="target">10</span>
+          </div>
+          <progress value="0" max="10"></progress>
+          <h2 id="cue">Start fully extended</h2>
+          <p id="joint">Track hip, knee and ankle.</p>
+          <small id="speed">Waiting for a session</small>
+        </aside>
+      </div>
+      <section>
+        <h2>Workout journal</h2>
+        <p>
+          Guest mode keeps no history. Create an encrypted journal on this
+          browser to save finished sets. Losing your passphrase or clearing
+          browser storage removes access.
+        </p>
+        <form id="login">
+          <input
+            type="password"
+            aria-label="Journal passphrase"
+            placeholder="Passphrase · 12+ characters"
+            minlength="12"
+            maxlength="256"
+            autocomplete="off"
+            required
+          /><button id="enter">Unlock journal</button>
+        </form>
+        <div id="unlocked" hidden>
+          <button id="save" disabled>Save finished set</button>
+          <button id="lock">Lock journal</button>
+          <ol></ol>
+        </div>
+        <p id="feedback" aria-live="polite"></p>
+      </section>
+      <details>
+        <summary>Device check</summary>
+        <p>
+          Run the pose model on a generated test pattern and check an in-memory
+          journal. No camera, files or saved data required.
+        </p>
+        <button id="check">Test this browser</button>
+        <p id="result" aria-live="polite"></p>
+      </details>
+      <footer>
+        Research preview · MediaPipe Pose Landmarker Lite · SQLite via sql.js ·
+        <a href="notices.txt">Third-party notices</a>
+      </footer>
+    </main>
+  <script src="streamlit.js"></script></body>
+</html>

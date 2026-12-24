@@ -1,0 +1,11 @@
+[build]
+  command = "node landing.mjs"
+  publish = "work/landing"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    Content-Security-Policy = "default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+
